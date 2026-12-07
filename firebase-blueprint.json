@@ -1,0 +1,85 @@
+{
+  "entities": {
+    "CloudTransfer": {
+      "title": "CloudTransfer",
+      "description": "Cloud-synced ZIP archive, file, or AI patch stored in the user's fast data transfer vault.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Display title (1-120 chars)." },
+        "fileName": { "type": "string", "description": "Original filename (1-180 chars)." },
+        "transferType": {
+          "type": "string",
+          "enum": ["ZIP_ARCHIVE", "SINGLE_FILE", "AI_PATCH", "CODE_SNIPPET"],
+          "description": "Category of the cloud transfer item."
+        },
+        "mimeType": { "type": "string", "description": "MIME type string." },
+        "sizeBytes": { "type": "integer", "description": "Raw payload byte size (<= 650000)." },
+        "contentBase64": { "type": "string", "description": "Base64-encoded file or ZIP bytes." },
+        "entryCount": { "type": "integer", "description": "Number of files in archive or 1." },
+        "shareCode": { "type": "string", "description": "Short reference transfer code." },
+        "sourceRepo": { "type": "string", "description": "Optional source or target GitHub repo (owner/repo)." },
+        "notes": { "type": "string", "description": "Optional user notes." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "fileName",
+        "transferType",
+        "mimeType",
+        "sizeBytes",
+        "contentBase64",
+        "entryCount",
+        "shareCode",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AiFixRecord": {
+      "title": "AiFixRecord",
+      "description": "Audit log of AI-detected repository errors and applied automated fixes.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "repoFullName": { "type": "string", "description": "GitHub repository full name (owner/repo)." },
+        "branch": { "type": "string", "description": "Branch name where the fix was analyzed/applied." },
+        "filePath": { "type": "string", "description": "Repository relative file path." },
+        "issueSummary": { "type": "string", "description": "Short Turkish summary of the detected error." },
+        "fixSummary": { "type": "string", "description": "Short Turkish summary of the AI fix." },
+        "severity": {
+          "type": "string",
+          "enum": ["CRITICAL", "HIGH", "MEDIUM", "LOW"],
+          "description": "Severity level."
+        },
+        "appliedToGitHub": { "type": "boolean", "description": "Whether the patch was committed to GitHub." },
+        "commitSha": { "type": "string", "description": "Optional resulting commit SHA." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "repoFullName",
+        "branch",
+        "filePath",
+        "issueSummary",
+        "fixSummary",
+        "severity",
+        "appliedToGitHub",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/transfers/{transferId}": {
+      "schema": { "$ref": "#/entities/CloudTransfer" },
+      "description": "User-isolated cloud data transfer vault items."
+    },
+    "/users/{userId}/ai_fixes/{fixId}": {
+      "schema": { "$ref": "#/entities/AiFixRecord" },
+      "description": "User-isolated AI auto-fix audit records."
+    }
+  }
+}

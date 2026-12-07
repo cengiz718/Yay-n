@@ -1,0 +1,116 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTransfer(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180 &&
+             data.transferType in ['ZIP_ARCHIVE', 'SINGLE_FILE', 'AI_PATCH', 'CODE_SNIPPET'] &&
+             data.mimeType is string && data.mimeType.size() >= 1 && data.mimeType.size() <= 100 &&
+             data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 650000 &&
+             data.contentBase64 is string && data.contentBase64.size() >= 0 && data.contentBase64.size() <= 900000 &&
+             data.entryCount is int && data.entryCount >= 1 && data.entryCount <= 5000 &&
+             data.shareCode is string && data.shareCode.size() >= 4 && data.shareCode.size() <= 16 &&
+             (!('sourceRepo' in data) || (data.sourceRepo is string && data.sourceRepo.size() <= 140)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAiFix(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.repoFullName is string && data.repoFullName.size() >= 1 && data.repoFullName.size() <= 140 &&
+             data.branch is string && data.branch.size() >= 1 && data.branch.size() <= 100 &&
+             data.filePath is string && data.filePath.size() >= 1 && data.filePath.size() <= 300 &&
+             data.issueSummary is string && data.issueSummary.size() >= 1 && data.issueSummary.size() <= 500 &&
+             data.fixSummary is string && data.fixSummary.size() >= 1 && data.fixSummary.size() <= 500 &&
+             data.severity in ['CRITICAL', 'HIGH', 'MEDIUM', 'LOW'] &&
+             data.appliedToGitHub is bool &&
+             (!('commitSha' in data) || (data.commitSha is string && data.commitSha.size() <= 64)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/transfers/{transferId} {
+      allow get: if isOwner(userId) && isValidId(transferId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(transferId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'fileName', 'transferType', 'mimeType',
+                         'sizeBytes', 'contentBase64', 'entryCount', 'shareCode',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'fileName', 'transferType', 'mimeType',
+                         'sizeBytes', 'contentBase64', 'entryCount', 'shareCode',
+                         'sourceRepo', 'notes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTransfer(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(transferId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().shareCode == existing().shareCode &&
+                       isValidTransfer(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'fileName', 'transferType', 'mimeType',
+                         'sizeBytes', 'contentBase64', 'entryCount',
+                         'sourceRepo', 'notes', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(transferId);
+    }
+
+    match /users/{userId}/ai_fixes/{fixId} {
+      allow get: if isOwner(userId) && isValidId(fixId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+                       isValidId(fixId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'repoFullName', 'branch', 'filePath',
+                         'issueSummary', 'fixSummary', 'severity',
+                         'appliedToGitHub', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'repoFullName', 'branch', 'filePath',
+                         'issueSummary', 'fixSummary', 'severity',
+                         'appliedToGitHub', 'commitSha', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAiFix(incoming(), userId);
+      allow update: if isOwner(userId) &&
+                       isValidId(fixId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAiFix(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'appliedToGitHub', 'commitSha', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(fixId);
+    }
+  }
+}

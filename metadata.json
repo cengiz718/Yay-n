@@ -1,0 +1,6 @@
+{
+  "name": "GitVault",
+  "description": "GitHub repository manager, ZIP & file transfer workspace, and cloud data vault.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
