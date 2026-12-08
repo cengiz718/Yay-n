@@ -160,7 +160,7 @@ fun MainWorkspaceScreen(
             NavTabItem("YZ Stüdyo", Icons.Default.AutoAwesome, "nav_tab_studio"),
             NavTabItem("ZIP & Dosya", Icons.Default.FolderZip, "nav_tab_zip"),
             NavTabItem("YZ Onarım", Icons.Default.AutoFixHigh, "nav_tab_ai"),
-            NavTabItem("Yerel Kasa", Icons.Default.Hub, "nav_tab_cloud")
+            NavTabItem("Yerel Kasa", Icons.Default.Hub, "nav_tab_local")
         )
     }
 
