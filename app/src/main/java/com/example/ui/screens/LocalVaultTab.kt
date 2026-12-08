@@ -108,7 +108,7 @@ fun LocalVaultTab(
                             modifier = Modifier.size(42.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.LocalDone, contentDescription = null)
+                                Icon(Icons.Default.CloudDone, contentDescription = null)
                             }
                         }
                         Spacer(Modifier.width(12.dp))
@@ -136,7 +136,7 @@ fun LocalVaultTab(
                                 .weight(1f)
                                 .testTag("upload_file_to_local_button")
                         ) {
-                            Icon(Icons.Default.LocalUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Dosya/ZIP Yükle")
                         }
