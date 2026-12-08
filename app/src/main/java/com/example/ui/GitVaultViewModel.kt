@@ -10,7 +10,7 @@ import com.example.core.GitHubSettings
 import com.example.core.TokenPreferences
 import com.example.data.model.AiDetectedFix
 import com.example.data.model.AiFixRecord
-import com.example.data.model.CloudTransfer
+import com.example.data.model.LocalTransfer
 import com.example.data.model.GeneratedProjectFile
 import com.example.data.model.GeneratedProjectResult
 import com.example.data.model.GitHubBranch
@@ -25,7 +25,7 @@ import com.example.data.model.TransferType
 import com.example.data.model.ZipEntryItem
 import com.example.data.repository.AiProgramStudioRepository
 import com.example.data.repository.AiRepoFixerRepository
-import com.example.data.repository.CloudVaultRepository
+import com.example.data.repository.LocalVaultRepository
 import com.example.data.repository.GitHubRepository
 import com.example.data.repository.RepoSourceFile
 import com.example.data.repository.ZipFileManager
@@ -43,10 +43,10 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-sealed interface CloudUiState<out T> {
-    data object Loading : CloudUiState<Nothing>
-    data class Success<T>(val data: T) : CloudUiState<T>
-    data class Error(val message: String) : CloudUiState<Nothing>
+sealed interface LocalVaultUiState<out T> {
+    data object Loading : LocalVaultUiState<Nothing>
+    data class Success<T>(val data: T) : LocalVaultUiState<T>
+    data class Error(val message: String) : LocalVaultUiState<Nothing>
 }
 
 sealed interface PendingSaveAction {
@@ -117,7 +117,7 @@ class GitVaultViewModel(
     private val tokenPreferences: TokenPreferences,
     private val gitHubRepository: GitHubRepository,
     private val zipFileManager: ZipFileManager,
-    private val cloudVaultRepository: CloudVaultRepository,
+    private val localVaultRepository: LocalVaultRepository,
     private val aiRepoFixerRepository: AiRepoFixerRepository,
     private val aiProgramStudioRepository: AiProgramStudioRepository
 ) : ViewModel() {
@@ -130,34 +130,34 @@ class GitVaultViewModel(
 
     private var pendingSave: PendingSaveAction? = null
 
-    val cloudTransfersState: StateFlow<CloudUiState<List<CloudTransfer>>> =
-        cloudVaultRepository.observeTransfers(currentUserId)
-            .map<List<CloudTransfer>, CloudUiState<List<CloudTransfer>>> { CloudUiState.Success(it) }
+    val localTransfersState: StateFlow<LocalVaultUiState<List<LocalTransfer>>> =
+        localVaultRepository.observeTransfers(currentUserId)
+            .map<List<LocalTransfer>, LocalVaultUiState<List<LocalTransfer>>> { LocalVaultUiState.Success(it) }
             .catch { error ->
                 if (error is CancellationException) throw error
                 val rootError = error
                 Log.w(TAG, "Error observing cloud transfers", rootError)
-                emit(CloudUiState.Error(rootError.localizedMessage ?: "Bulut aktarımları yüklenemedi."))
+                emit(LocalVaultUiState.Error(rootError.localizedMessage ?: "Yerel Kasa aktarımları yüklenemedi."))
             }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000L),
-                initialValue = CloudUiState.Loading
+                initialValue = LocalVaultUiState.Loading
             )
 
-    val aiHistoryState: StateFlow<CloudUiState<List<AiFixRecord>>> =
-        cloudVaultRepository.observeAiFixes(currentUserId)
-            .map<List<AiFixRecord>, CloudUiState<List<AiFixRecord>>> { CloudUiState.Success(it) }
+    val localAiHistoryState: StateFlow<LocalVaultUiState<List<AiFixRecord>>> =
+        localVaultRepository.observeAiFixes(currentUserId)
+            .map<List<AiFixRecord>, LocalVaultUiState<List<AiFixRecord>>> { LocalVaultUiState.Success(it) }
             .catch { error ->
                 if (error is CancellationException) throw error
                 val rootError = error
                 Log.w(TAG, "Error observing AI fix history", rootError)
-                emit(CloudUiState.Error(rootError.localizedMessage ?: "YZ onarım geçmişi yüklenemedi."))
+                emit(LocalVaultUiState.Error(rootError.localizedMessage ?: "YZ onarım geçmişi yüklenemedi."))
             }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5000L),
-                initialValue = CloudUiState.Loading
+                initialValue = LocalVaultUiState.Loading
             )
 
     init {
@@ -211,6 +211,15 @@ class GitVaultViewModel(
         val settings = _uiState.value.settings
         viewModelScope.launch {
             _uiState.update { it.copy(isLoadingRepos = true, repoError = null) }
+            if (settings.username.isBlank()) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingRepos = false,
+                        repoError = "GitHub kullanıcı adınızı Ayarlar bölümünden girin."
+                    )
+                }
+                return@launch
+            }
             val profileResult = gitHubRepository.fetchUserProfile(
                 settings.username,
                 settings.personalAccessToken
@@ -629,7 +638,8 @@ class GitVaultViewModel(
                 }
                 if (saveToCloud) {
                     val entriesCount = zipFileManager.parseZipBytes(zipBytes).size.coerceAtLeast(1)
-                    val cloudRes = cloudVaultRepository.uploadToCloudVault(
+                    val cloudRes = localVaultRepository.uploadToLocalVault(
+                        userId = currentUserId,
                         title = "${repo.name} ($branch)",
                         fileName = fileName,
                         transferType = TransferType.ZIP_ARCHIVE,
@@ -640,9 +650,9 @@ class GitVaultViewModel(
                         notes = "GitHub dalı: $branch"
                     )
                     cloudRes.onSuccess { code ->
-                        emitMessage("ZIP bulut kasasına aktarıldı (Kod: $code).")
+                        emitMessage("ZIP yerel kasa kasasına aktarıldı (Kod: $code).")
                     }.onFailure { err ->
-                        emitMessage(err.localizedMessage ?: "Buluta yüklenemedi.", true)
+                        emitMessage(err.localizedMessage ?: "Yerel kasaya yüklenemedi.", true)
                     }
                 }
                 if (saveToDevice) {
@@ -812,7 +822,7 @@ class GitVaultViewModel(
         }
     }
 
-    fun saveWorkspaceToCloudVault(notes: String?) {
+    fun saveWorkspaceToLocalVault(notes: String?) {
         val entries = _uiState.value.zipEntries
         if (entries.isEmpty()) {
             viewModelScope.launch { emitMessage("Buluta gönderilecek dosya yok.", true) }
@@ -826,7 +836,8 @@ class GitVaultViewModel(
             val type = if (isSingleNonZip) TransferType.SINGLE_FILE else TransferType.ZIP_ARCHIVE
             val mime = if (isSingleNonZip) "application/octet-stream" else "application/zip"
 
-            val res = cloudVaultRepository.uploadToCloudVault(
+            val res = localVaultRepository.uploadToLocalVault(
+                userId = currentUserId,
                 title = fileName,
                 fileName = fileName,
                 transferType = type,
@@ -847,7 +858,7 @@ class GitVaultViewModel(
 
     // --- Cloud Vault Operations ---
 
-    fun uploadDeviceFileToCloudVault(uri: Uri, notes: String?) {
+    fun uploadDeviceFileToLocalVault(uri: Uri, notes: String?) {
         viewModelScope.launch {
             _uiState.update { it.copy(isActionBusy = true) }
             zipFileManager.readSingleFileFromUri(uri).onSuccess { picked ->
@@ -855,7 +866,7 @@ class GitVaultViewModel(
                 val entryCount = if (isZip) {
                     runCatching { zipFileManager.parseZipBytes(picked.bytes).size }.getOrDefault(1).coerceAtLeast(1)
                 } else 1
-                val res = cloudVaultRepository.uploadToCloudVault(
+                val res = localVaultRepository.uploadToLocalVault(
                     title = picked.fileName,
                     fileName = picked.fileName,
                     transferType = if (isZip) TransferType.ZIP_ARCHIVE else TransferType.SINGLE_FILE,
@@ -866,7 +877,7 @@ class GitVaultViewModel(
                     notes = notes
                 )
                 res.onSuccess { code ->
-                    emitMessage("'${picked.fileName}' buluta yüklendi (Kod: $code).")
+                    emitMessage("'${picked.fileName}' yerel kasaya yüklendi (Kod: $code).")
                 }.onFailure { err ->
                     emitMessage(err.localizedMessage ?: "Buluta yüklenemedi.", true)
                 }
@@ -877,12 +888,12 @@ class GitVaultViewModel(
         }
     }
 
-    fun uploadQuickSnippetToCloud(title: String, fileName: String, contentText: String) {
+    fun uploadQuickSnippetToLocal(title: String, fileName: String, contentText: String) {
         if (contentText.isBlank()) return
         viewModelScope.launch {
             _uiState.update { it.copy(isActionBusy = true) }
             val cleanName = fileName.trim().ifBlank { "not.txt" }
-            val res = cloudVaultRepository.uploadToCloudVault(
+            val res = localVaultRepository.uploadToLocalVault(
                 title = title.trim().ifBlank { cleanName },
                 fileName = cleanName,
                 transferType = TransferType.CODE_SNIPPET,
@@ -901,14 +912,14 @@ class GitVaultViewModel(
         }
     }
 
-    fun downloadCloudTransferToDevice(transfer: CloudTransfer) {
-        val bytes = cloudVaultRepository.decodeTransferBytes(transfer)
+    fun downloadLocalTransferToDevice(transfer: LocalTransfer) {
+        val bytes = localVaultRepository.decodeTransferBytes(transfer)
         requestDeviceSave(transfer.fileName, transfer.mimeType, bytes)
     }
 
-    fun openCloudTransferInWorkspace(transfer: CloudTransfer) {
+    fun openLocalTransferInWorkspace(transfer: LocalTransfer) {
         viewModelScope.launch {
-            val bytes = cloudVaultRepository.decodeTransferBytes(transfer)
+            val bytes = localVaultRepository.decodeTransferBytes(transfer)
             val entries = if (transfer.fileName.lowercase().endsWith(".zip")) {
                 zipFileManager.parseZipBytes(bytes)
             } else {
@@ -925,11 +936,11 @@ class GitVaultViewModel(
         }
     }
 
-    fun pushCloudTransferToGitHub(transfer: CloudTransfer, targetRepo: GitHubRepo, branch: String) {
+    fun pushLocalTransferToGitHub(transfer: LocalTransfer, targetRepo: GitHubRepo, branch: String) {
         val token = _uiState.value.settings.personalAccessToken
         viewModelScope.launch {
             _uiState.update { it.copy(isActionBusy = true) }
-            val bytes = cloudVaultRepository.decodeTransferBytes(transfer)
+            val bytes = localVaultRepository.decodeTransferBytes(transfer)
             val filesToUpload: List<Pair<String, ByteArray>> =
                 if (transfer.fileName.lowercase().endsWith(".zip")) {
                     zipFileManager.stripGitHubRootFolderIfUniform(
@@ -957,9 +968,9 @@ class GitVaultViewModel(
         }
     }
 
-    fun deleteCloudTransfer(transferId: String) {
+    fun deleteLocalTransfer(transferId: String) {
         viewModelScope.launch {
-            val res = cloudVaultRepository.deleteTransfer(transferId)
+            val res = localVaultRepository.deleteTransfer(transferId)
             res.onSuccess { emitMessage("Bulut öğesi silindi.") }
                 .onFailure { emitMessage(it.localizedMessage ?: "Silinemedi.", true) }
         }
@@ -1137,7 +1148,8 @@ class GitVaultViewModel(
                     }
                 )
             }
-            cloudVaultRepository.recordAiFix(
+            localVaultRepository.recordAiFix(
+                userId = currentUserId,
                 repoFullName = _uiState.value.workspaceName,
                 branch = "zip-workspace",
                 filePath = fix.filePath,
@@ -1183,7 +1195,8 @@ class GitVaultViewModel(
                         }
                     )
                 }
-                cloudVaultRepository.recordAiFix(
+                localVaultRepository.recordAiFix(
+                    userId = currentUserId,
                     repoFullName = repo.fullName,
                     branch = branch,
                     filePath = fix.filePath,
