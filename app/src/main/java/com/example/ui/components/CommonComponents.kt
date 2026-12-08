@@ -28,6 +28,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -98,7 +100,8 @@ fun GitHubSettingsDialog(
         preferredProvider: AiProviderOption,
         openAiKey: String,
         deepSeekKey: String,
-        claudeKey: String
+        claudeKey: String,
+        geminiKey: String
     ) -> Unit
 ) {
     var username by remember { mutableStateOf(currentSettings.username) }
@@ -106,6 +109,9 @@ fun GitHubSettingsDialog(
     var openAiKey by remember { mutableStateOf(currentSettings.openAiApiKey) }
     var deepSeekKey by remember { mutableStateOf(currentSettings.deepSeekApiKey) }
     var claudeKey by remember { mutableStateOf(currentSettings.claudeApiKey) }
+    var geminiKey by remember { mutableStateOf(currentSettings.geminiApiKey) }
+    var selectedProvider by remember { mutableStateOf(currentSettings.preferredAiProvider) }
+    var providerMenuExpanded by remember { mutableStateOf(false) }
     var showSecrets by remember { mutableStateOf(false) }
 
     AlertDialog(
@@ -143,10 +149,21 @@ fun GitHubSettingsDialog(
                         .testTag("github_token_input")
                 )
                 Text(
-                    text = "YZ sağlayıcı anahtarları (ChatGPT, DeepSeek veya Claude)",
+                    text = "Yapay zekâ sağlayıcısı ve API anahtarları",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
+                OutlinedButton(onClick = { providerMenuExpanded = true }, modifier = Modifier.fillMaxWidth()) {
+                    Text("Aktif sağlayıcı: ${selectedProvider.displayNameTr}")
+                }
+                DropdownMenu(expanded = providerMenuExpanded, onDismissRequest = { providerMenuExpanded = false }) {
+                    AiProviderOption.entries.forEach { provider ->
+                        DropdownMenuItem(text = { Text(provider.displayNameTr) }, onClick = {
+                            selectedProvider = provider
+                            providerMenuExpanded = false
+                        })
+                    }
+                }
                 OutlinedTextField(
                     value = openAiKey,
                     onValueChange = { openAiKey = it },
@@ -174,6 +191,16 @@ fun GitHubSettingsDialog(
                     visualTransformation = if (showSecrets) VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
+                OutlinedTextField(
+                    value = geminiKey,
+                    onValueChange = { geminiKey = it },
+                    label = { Text("Google Gemini API Key") },
+                    placeholder = { Text("Google AI Studio anahtarı") },
+                    singleLine = true,
+                    visualTransformation = if (showSecrets) VisualTransformation.None else PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth().testTag("gemini_api_key_input")
+                )
+                TextButton(onClick = { /* external link shown as copyable URL below */ }) { Text("Anahtar oluştur: aistudio.google.com/apikey") }
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
@@ -195,10 +222,11 @@ fun GitHubSettingsDialog(
                     onSave(
                         username,
                         token,
-                        currentSettings.preferredAiProvider,
+                        selectedProvider,
                         openAiKey,
                         deepSeekKey,
-                        claudeKey
+                        claudeKey,
+                        geminiKey
                     )
                     onDismiss()
                 },
