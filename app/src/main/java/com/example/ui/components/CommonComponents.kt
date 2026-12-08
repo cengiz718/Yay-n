@@ -200,7 +200,7 @@ fun GitHubSettingsDialog(
                     visualTransformation = if (showSecrets) VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth().testTag("gemini_api_key_input")
                 )
-                TextButton(onClick = { /* external link shown as copyable URL below */ }) { Text("Anahtar oluştur: aistudio.google.com/apikey") }
+                Text("Anahtar oluştur: https://aistudio.google.com/apikey", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.fillMaxWidth()
