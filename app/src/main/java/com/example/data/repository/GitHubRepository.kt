@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import android.util.Base64
+import com.example.BuildConfig
 import com.example.data.model.CreatePullRequestBody
 import com.example.data.model.CreateRefRequest
 import com.example.data.model.CreateRepoRequest
@@ -53,7 +54,12 @@ class GitHubRepository {
         }
         .addInterceptor(
             HttpLoggingInterceptor().apply {
-                level = HttpLoggingInterceptor.Level.BASIC
+                redactHeader("Authorization")
+                level = if (BuildConfig.DEBUG) {
+                    HttpLoggingInterceptor.Level.BASIC
+                } else {
+                    HttpLoggingInterceptor.Level.NONE
+                }
             }
         )
         .build()
