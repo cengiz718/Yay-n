@@ -15,10 +15,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoFixHigh
-import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Settings
@@ -49,13 +47,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.R
 import com.example.core.TokenPreferences
 import com.example.data.repository.AiProgramStudioRepository
 import com.example.data.repository.AiRepoFixerRepository
@@ -65,7 +61,6 @@ import com.example.data.repository.ZipFileManager
 import com.example.ui.AppEvent
 import com.example.ui.GitVaultViewModel
 import com.example.ui.components.GitHubSettingsDialog
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
 
 private data class NavTabItem(
@@ -82,7 +77,6 @@ fun MainWorkspaceScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val viewModel: GitVaultViewModel = viewModel(
         key = currentUserId,
@@ -91,14 +85,12 @@ fun MainWorkspaceScreen(
                 val app = checkNotNull(this[APPLICATION_KEY]) {
                     "APPLICATION_KEY missing from CreationExtras"
                 }
-                val databaseId = app.getString(R.string.firestore_database_id)
-                val db = FirebaseFirestore.getInstance(databaseId)
                 GitVaultViewModel(
                     currentUserId = currentUserId,
                     tokenPreferences = TokenPreferences(app),
                     gitHubRepository = GitHubRepository(),
                     zipFileManager = ZipFileManager(app),
-                    cloudVaultRepository = CloudVaultRepository(db),
+                    cloudVaultRepository = CloudVaultRepository(),
                     aiRepoFixerRepository = AiRepoFixerRepository(),
                     aiProgramStudioRepository = AiProgramStudioRepository()
                 )
@@ -152,7 +144,7 @@ fun MainWorkspaceScreen(
             NavTabItem("YZ Stüdyo", Icons.Default.AutoAwesome, "nav_tab_studio"),
             NavTabItem("ZIP & Dosya", Icons.Default.FolderZip, "nav_tab_zip"),
             NavTabItem("YZ Onarım", Icons.Default.AutoFixHigh, "nav_tab_ai"),
-            NavTabItem("Bulut", Icons.Default.CloudDone, "nav_tab_cloud")
+            NavTabItem("Yerel Kasa", Icons.Default.Hub, "nav_tab_cloud")
         )
     }
 
@@ -183,16 +175,6 @@ fun MainWorkspaceScreen(
                             modifier = Modifier.testTag("top_settings_button")
                         ) {
                             Icon(Icons.Default.Settings, contentDescription = "GitHub ayarları")
-                        }
-                        IconButton(
-                            onClick = {
-                                signOutUser(credentialManager, scope) {
-                                    onSignedOut()
-                                }
-                            },
-                            modifier = Modifier.testTag("top_signout_button")
-                        ) {
-                            Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Çıkış yap")
                         }
                     }
                 )
