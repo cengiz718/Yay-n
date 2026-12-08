@@ -22,7 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalDone
-import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.LocalUpload
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Download
@@ -76,7 +76,7 @@ fun LocalVaultTab(
     var pushTargetTransfer by remember { mutableStateOf<LocalTransfer?>(null) }
     val clipboard = LocalClipboardManager.current
 
-    val pickCloudFileLauncher = rememberLauncherForActivityResult(
+    val pickLocalFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
@@ -108,7 +108,7 @@ fun LocalVaultTab(
                             modifier = Modifier.size(42.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.CloudDone, contentDescription = null)
+                                Icon(Icons.Default.LocalDone, contentDescription = null)
                             }
                         }
                         Spacer(Modifier.width(12.dp))
@@ -130,13 +130,13 @@ fun LocalVaultTab(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Button(
-                            onClick = { pickCloudFileLauncher.launch(arrayOf("*/*")) },
+                            onClick = { pickLocalFileLauncher.launch(arrayOf("*/*")) },
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("upload_file_to_local_button")
                         ) {
-                            Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.LocalUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text("Dosya/ZIP Yükle")
                         }
@@ -145,7 +145,7 @@ fun LocalVaultTab(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .testTag("quick_cloud_snippet_button")
+                                .testTag("quick_local_snippet_button")
                         ) {
                             Icon(Icons.Default.NoteAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -207,7 +207,7 @@ fun LocalVaultTab(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    Icons.Default.CloudUpload,
+                                    Icons.Default.LocalUpload,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(44.dp)
