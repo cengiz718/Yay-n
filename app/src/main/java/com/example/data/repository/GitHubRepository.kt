@@ -34,7 +34,7 @@ data class RepoSourceFile(
     val content: String
 )
 
-class GitHubRepository {
+class GitHubRepository(private val baseUrl: String = "https://api.github.com/") {
 
     private val moshi: Moshi = Moshi.Builder()
         .addLast(KotlinJsonAdapterFactory())
@@ -65,7 +65,7 @@ class GitHubRepository {
         .build()
 
     private val api: GitHubApiService = Retrofit.Builder()
-        .baseUrl("https://api.github.com/")
+        .baseUrl(baseUrl)
         .client(okHttpClient)
         .addConverterFactory(MoshiConverterFactory.create(moshi))
         .build()
