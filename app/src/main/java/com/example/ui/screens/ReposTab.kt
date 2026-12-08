@@ -1040,7 +1040,7 @@ private fun RepoDetailWorkspace(
                     ) {
                         Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Bulut Kasasına Yedekle")
+                        Text("Yerel Kasaya Kaydet")
                     }
                     OutlinedButton(
                         onClick = {
