@@ -1,6 +1,7 @@
 package com.example.data.repository
 
 import android.util.Log
+import android.util.Xml
 import com.example.data.model.AiDetectedFix
 import com.example.data.model.FixSeverity
 import kotlinx.coroutines.CancellationException
@@ -12,6 +13,9 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import org.json.JSONTokener
+import org.xmlpull.v1.XmlPullParser
+import java.io.StringReader
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -30,8 +34,15 @@ class AiRepoFixerRepository {
         userGoalTr: String = "",
         apiKey: String
     ): Result<AiScanResult> {
-        if (files.isEmpty()) return Result.failure(IllegalArgumentException("Analiz edilecek kod dosyası bulunamadı."))
-        if (apiKey.isBlank()) return Result.failure(IllegalStateException("YZ Onarım için Ayarlar bölümüne OpenAI API anahtarınızı girin."))
+        if (files.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Analiz edilecek kod dosyası bulunamadı."))
+        }
+
+        // API anahtarı yoksa uygulama yine de güvenli, cihaz içi kontrolleri çalıştırır.
+        if (apiKey.isBlank()) {
+            return Result.success(runOfflineChecks(targetName, files))
+        }
+
         return try {
             val prompt = buildString {
                 appendLine("Hedef proje: $targetName")
@@ -54,7 +65,7 @@ class AiRepoFixerRepository {
                 put("response_format", JSONObject().put("type", "json_object"))
                 put("messages", JSONArray().put(
                     JSONObject().put("role", "system").put("content",
-                        "Sen kıdemli bir yazılım mühendisi ve güvenli kod onarım uzmanısın. Açıklamalar Türkçe olsun. fixedFullContent her dosyanın eksiksiz içeriğini taşımalı; sorun yoksa fixes boş dizi olsun.")
+                        "Sen kıdemli bir yazılım mühendisi ve güvenli kod onarım uzmanısın. Açıklamalar Türkçe olsun. fixedFullContent her dosyanın eksiksiz yeni içeriğini taşımalı; sorun yoksa fixes boş dizi olsun.")
                 ).put(JSONObject().put("role", "user").put("content", prompt)))
             }
             val request = Request.Builder()
@@ -66,11 +77,17 @@ class AiRepoFixerRepository {
                 client.newCall(request).execute().use { response ->
                     val text = response.body?.string().orEmpty()
                     if (!response.isSuccessful) {
-                        val detail = runCatching { JSONObject(text).optJSONObject("error")?.optString("message") }.getOrNull()
-                        throw IllegalStateException(detail?.takeIf { it.isNotBlank() } ?: "OpenAI API isteği başarısız: HTTP ${response.code}")
+                        val detail = runCatching {
+                            JSONObject(text).optJSONObject("error")?.optString("message")
+                        }.getOrNull()
+                        throw IllegalStateException(
+                            detail?.takeIf { it.isNotBlank() }
+                                ?: "OpenAI API isteği başarısız: HTTP ${response.code}"
+                        )
                     }
                     val root = JSONObject(text)
-                    root.optJSONArray("choices")?.optJSONObject(0)?.optJSONObject("message")?.optString("content").orEmpty()
+                    root.optJSONArray("choices")?.optJSONObject(0)
+                        ?.optJSONObject("message")?.optString("content").orEmpty()
                 }
             }
             val json = JSONObject(raw)
@@ -98,6 +115,73 @@ class AiRepoFixerRepository {
         } catch (e: Exception) {
             Log.e("AiRepoFixerRepo", "OpenAI code scan failed", e)
             Result.failure(Exception(e.localizedMessage ?: "YZ kod analizi başarısız oldu."))
+        }
+    }
+
+    private fun runOfflineChecks(targetName: String, files: List<RepoSourceFile>): AiScanResult {
+        val fixes = mutableListOf<AiDetectedFix>()
+        val warnings = mutableListOf<String>()
+
+        files.take(100).forEach { file ->
+            val content = file.content
+            val lowerPath = file.path.lowercase()
+
+            if (content.contains("<<<<<<<") || content.contains(">>>>>>>")) {
+                warnings += "${file.path}: çözülmemiş Git birleştirme işaretleri bulundu."
+            }
+
+            if (lowerPath.endsWith(".json")) {
+                val valid = runCatching {
+                    val trimmed = content.trim()
+                    require(trimmed.startsWith("{") || trimmed.startsWith("["))
+                    JSONTokener(trimmed).nextValue()
+                }.isSuccess
+                if (!valid) warnings += "${file.path}: JSON sözdizimi kontrolünden geçemedi."
+            }
+
+            if (lowerPath.endsWith(".xml")) {
+                val valid = runCatching {
+                    val parser = Xml.newPullParser()
+                    parser.setInput(StringReader(content))
+                    while (parser.next() != XmlPullParser.END_DOCUMENT) Unit
+                }.isSuccess
+                if (!valid) warnings += "${file.path}: XML biçimi hatalı veya eksik olabilir."
+            }
+
+            if (lowerPath.endsWith(".yml") || lowerPath.endsWith(".yaml")) {
+                if (content.lineSequence().any { it.startsWith("\t") }) {
+                    warnings += "${file.path}: YAML girintisinde sekme karakteri bulundu; boşluk kullanın."
+                }
+            }
+
+            val cleaned = content.replace(
+                Regex("[ \\t]+(?=\\r?$)", RegexOption.MULTILINE),
+                ""
+            )
+            if (cleaned != content && fixes.size < 30) {
+                fixes += AiDetectedFix(
+                    id = UUID.randomUUID().toString(),
+                    filePath = file.path,
+                    severity = FixSeverity.LOW,
+                    issueTitle = "Satır sonu boşlukları temizlenebilir",
+                    explanationTr = "Dosyada satır sonlarında gereksiz boşluklar bulundu. Bu güvenli biçim düzeltmesi uygulanabilir.",
+                    originalSnippet = "Satır sonu boşlukları",
+                    fixedFullContent = cleaned,
+                    commitMessage = "style: satır sonu boşluklarını temizle"
+                )
+            }
+        }
+
+        val summary = buildString {
+            appendLine("Çevrimdışı tarama tamamlandı: $targetName")
+            appendLine("${files.size} dosya kontrol edildi.")
+            appendLine("${warnings.size} olası sorun, ${fixes.size} güvenli biçim düzeltmesi bulundu.")
+            if (warnings.isNotEmpty()) {
+                appendLine()
+                appendLine("Kontrol notları:")
+                warnings.take(20).forEach { appendLine("• $it") }
+            }
+            append("API anahtarı girilmediği için yapay zekâ destekli derin kod analizi çalıştırılmadı.")
         }
     }
 }
