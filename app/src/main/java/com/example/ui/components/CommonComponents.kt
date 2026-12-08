@@ -143,7 +143,7 @@ fun GitHubSettingsDialog(
                         .testTag("github_token_input")
                 )
                 Text(
-                    text = "Harici YZ Sağlayıcı Anahtarları (İsteğe Bağlı — Google AI Studio / Gemini anahtarsız çalışır)",
+                    text = "YZ sağlayıcı anahtarları (ChatGPT, DeepSeek veya Claude)",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary
                 )
