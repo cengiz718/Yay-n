@@ -1035,7 +1035,8 @@ class GitVaultViewModel(
             val scanRes = aiRepoFixerRepository.analyzeAndGenerateFixes(
                 targetName = "${target.fullName} ($branch)",
                 files = files,
-                userGoalTr = _uiState.value.aiGoalHint
+                userGoalTr = _uiState.value.aiGoalHint,
+                apiKey = _uiState.value.settings.openAiApiKey
             )
             scanRes.onSuccess { result ->
                 _uiState.update {
