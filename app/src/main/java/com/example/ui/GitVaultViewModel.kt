@@ -638,7 +638,7 @@ class GitVaultViewModel(
                 }
                 if (saveToCloud) {
                     val entriesCount = zipFileManager.parseZipBytes(zipBytes).size.coerceAtLeast(1)
-                    val cloudRes = localVaultRepository.uploadToLocalVault(
+                    val localVaultRes = localVaultRepository.uploadToLocalVault(
                         userId = currentUserId,
                         title = "${repo.name} ($branch)",
                         fileName = fileName,
@@ -649,7 +649,7 @@ class GitVaultViewModel(
                         sourceRepo = repo.fullName,
                         notes = "GitHub dalı: $branch"
                     )
-                    cloudRes.onSuccess { code ->
+                    localVaultRes.onSuccess { code ->
                         emitMessage("ZIP yerel kasa kasasına aktarıldı (Kod: $code).")
                     }.onFailure { err ->
                         emitMessage(err.localizedMessage ?: "Yerel kasaya yüklenemedi.", true)
@@ -825,7 +825,7 @@ class GitVaultViewModel(
     fun saveWorkspaceToLocalVault(notes: String?) {
         val entries = _uiState.value.zipEntries
         if (entries.isEmpty()) {
-            viewModelScope.launch { emitMessage("Buluta gönderilecek dosya yok.", true) }
+            viewModelScope.launch { emitMessage("Yerel Kasaya gönderilecek dosya yok.", true) }
             return
         }
         viewModelScope.launch {
@@ -848,9 +848,9 @@ class GitVaultViewModel(
                 notes = notes
             )
             res.onSuccess { code ->
-                emitMessage("Bulut Kasasına kaydedildi! Aktarım Kodu: $code")
+                emitMessage("Yerel Kasaya kaydedildi! Aktarım Kodu: $code")
             }.onFailure { err ->
-                emitMessage(err.localizedMessage ?: "Buluta kaydedilemedi.", true)
+                emitMessage(err.localizedMessage ?: "Yerel Kasaa kaydedilemedi.", true)
             }
             _uiState.update { it.copy(isZipBusy = false) }
         }
@@ -867,6 +867,7 @@ class GitVaultViewModel(
                     runCatching { zipFileManager.parseZipBytes(picked.bytes).size }.getOrDefault(1).coerceAtLeast(1)
                 } else 1
                 val res = localVaultRepository.uploadToLocalVault(
+                    userId = currentUserId,
                     title = picked.fileName,
                     fileName = picked.fileName,
                     transferType = if (isZip) TransferType.ZIP_ARCHIVE else TransferType.SINGLE_FILE,
@@ -894,6 +895,7 @@ class GitVaultViewModel(
             _uiState.update { it.copy(isActionBusy = true) }
             val cleanName = fileName.trim().ifBlank { "not.txt" }
             val res = localVaultRepository.uploadToLocalVault(
+                userId = currentUserId,
                 title = title.trim().ifBlank { cleanName },
                 fileName = cleanName,
                 transferType = TransferType.CODE_SNIPPET,
@@ -901,7 +903,7 @@ class GitVaultViewModel(
                 bytes = contentText.toByteArray(Charsets.UTF_8),
                 entryCount = 1,
                 sourceRepo = _uiState.value.selectedRepo?.fullName,
-                notes = "Hızlı bulut aktarımı"
+                notes = "Hızlı yerel kasa kaydı"
             )
             res.onSuccess { code ->
                 emitMessage("Bulut Kasasına eklendi (Kod: $code).")
