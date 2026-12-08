@@ -2,6 +2,7 @@ package com.example.data.repository
 
 import android.util.Log
 import android.util.Xml
+import com.example.core.AiProviderOption
 import com.example.data.model.AiDetectedFix
 import com.example.data.model.FixSeverity
 import kotlinx.coroutines.CancellationException
@@ -32,7 +33,8 @@ class AiRepoFixerRepository {
         targetName: String,
         files: List<RepoSourceFile>,
         userGoalTr: String = "",
-        apiKey: String
+        apiKey: String,
+        provider: AiProviderOption = AiProviderOption.CHATGPT
     ): Result<AiScanResult> {
         if (files.isEmpty()) {
             return Result.failure(IllegalArgumentException("Analiz edilecek kod dosyası bulunamadı."))
@@ -59,20 +61,39 @@ class AiRepoFixerRepository {
                     }
                 }
             }
-            val body = JSONObject().apply {
-                put("model", "gpt-4o-mini")
-                put("temperature", 0.1)
-                put("response_format", JSONObject().put("type", "json_object"))
-                put("messages", JSONArray().put(
-                    JSONObject().put("role", "system").put("content",
-                        "Sen kıdemli bir yazılım mühendisi ve güvenli kod onarım uzmanısın. Açıklamalar Türkçe olsun. fixedFullContent her dosyanın eksiksiz yeni içeriğini taşımalı; sorun yoksa fixes boş dizi olsun.")
-                ).put(JSONObject().put("role", "user").put("content", prompt)))
+            val request = if (provider == AiProviderOption.GEMINI) {
+                val body = JSONObject().put(
+                    "contents", JSONArray().put(
+                        JSONObject().put("role", "user").put(
+                            "parts", JSONArray().put(JSONObject().put("text",
+                                "Sen kıdemli bir yazılım mühendisi ve güvenli kod onarım uzmanısın. Açıklamalar Türkçe olsun. fixedFullContent her dosyanın eksiksiz yeni içeriğini taşımalı; sorun yoksa fixes boş dizi olsun. İstenen çıktı yalnızca geçerli JSON olsun.\\n\\n$prompt"
+                            ))
+                        )
+                    )
+                ).put("generationConfig", JSONObject().put("temperature", 0.1).put("responseMimeType", "application/json"))
+                Request.Builder()
+                    .url("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent")
+                    .header("x-goog-api-key", apiKey.trim())
+                    .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
+            } else {
+                val body = JSONObject().apply {
+                    put("model", if (provider == AiProviderOption.DEEPSEEK) "deepseek-chat" else "gpt-4o-mini")
+                    put("temperature", 0.1)
+                    put("response_format", JSONObject().put("type", "json_object"))
+                    put("messages", JSONArray().put(
+                        JSONObject().put("role", "system").put("content",
+                            "Sen kıdemli bir yazılım mühendisi ve güvenli kod onarım uzmanısın. Açıklamalar Türkçe olsun. fixedFullContent her dosyanın eksiksiz yeni içeriğini taşımalı; sorun yoksa fixes boş dizi olsun.")
+                    ).put(JSONObject().put("role", "user").put("content", prompt)))
+                }
+                val endpoint = if (provider == AiProviderOption.DEEPSEEK)
+                    "https://api.deepseek.com/chat/completions" else "https://api.openai.com/v1/chat/completions"
+                Request.Builder()
+                    .url(endpoint)
+                    .header("Authorization", "Bearer ${apiKey.trim()}")
+                    .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                    .build()
             }
-            val request = Request.Builder()
-                .url("https://api.openai.com/v1/chat/completions")
-                .header("Authorization", "Bearer ${apiKey.trim()}")
-                .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
-                .build()
             val raw = withContext(Dispatchers.IO) {
                 client.newCall(request).execute().use { response ->
                     val text = response.body?.string().orEmpty()
@@ -86,8 +107,14 @@ class AiRepoFixerRepository {
                         )
                     }
                     val root = JSONObject(text)
-                    root.optJSONArray("choices")?.optJSONObject(0)
-                        ?.optJSONObject("message")?.optString("content").orEmpty()
+                    if (provider == AiProviderOption.GEMINI) {
+                        root.optJSONArray("candidates")?.optJSONObject(0)
+                            ?.optJSONObject("content")?.optJSONArray("parts")?.optJSONObject(0)
+                            ?.optString("text").orEmpty()
+                    } else {
+                        root.optJSONArray("choices")?.optJSONObject(0)
+                            ?.optJSONObject("message")?.optString("content").orEmpty()
+                    }
                 }
             }
             val json = JSONObject(raw)
@@ -113,7 +140,7 @@ class AiRepoFixerRepository {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e("AiRepoFixerRepo", "OpenAI code scan failed", e)
+            Log.e("AiRepoFixerRepo", "${provider.name} code scan failed", e)
             Result.failure(Exception(e.localizedMessage ?: "YZ kod analizi başarısız oldu."))
         }
     }
