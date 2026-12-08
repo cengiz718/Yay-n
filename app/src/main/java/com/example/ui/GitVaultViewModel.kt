@@ -149,11 +149,8 @@ class GitVaultViewModel(
         cloudVaultRepository.observeAiFixes(currentUserId)
             .map<List<AiFixRecord>, CloudUiState<List<AiFixRecord>>> { CloudUiState.Success(it) }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val rootError = firestoreError ?: error
+                if (error is CancellationException) throw error
+                val rootError = error
                 Log.w(TAG, "Error observing AI fix history", rootError)
                 emit(CloudUiState.Error(rootError.localizedMessage ?: "YZ onarım geçmişi yüklenemedi."))
             }
