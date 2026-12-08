@@ -201,11 +201,11 @@ fun ZipFilesTab(
                         FilledTonalButton(
                             onClick = { viewModel.saveWorkspaceToCloudVault("ZIP Çalışma Alanından Aktarıldı") },
                             enabled = uiState.zipEntries.isNotEmpty(),
-                            modifier = Modifier.testTag("save_zip_to_cloud_button")
+                            modifier = Modifier.testTag("save_zip_to_local_button")
                         ) {
                             Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Buluta Kaydet")
+                            Text("Yerel Kasaya Kaydet")
                         }
                         FilledTonalButton(
                             onClick = onTriggerAiScanForZip,
@@ -259,7 +259,7 @@ fun ZipFilesTab(
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Cihazınızdan bir .zip arşivi veya normal dosyalar seçin, içeriklerini güncelleyin, yapay zeka ile hataları onarın, ardından doğrudan GitHub'a veya Bulut Kasasına aktarın.",
+                            text = "Cihazınızdan bir .zip arşivi veya normal dosyalar seçin, içeriklerini güncelleyin, yapay zeka ile hataları onarın, ardından doğrudan GitHub'a veya yerel kasaya kaydedin.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
