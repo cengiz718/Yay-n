@@ -10,7 +10,7 @@ enum class FixSeverity(val labelTr: String) {
     companion object { fun fromRaw(raw: String?): FixSeverity = entries.firstOrNull { it.name == raw } ?: MEDIUM }
 }
 
-data class CloudTransfer(
+data class LocalTransfer(
     val id: String = "", val userId: String = "", val title: String = "", val fileName: String = "",
     val transferType: String = TransferType.SINGLE_FILE.name, val mimeType: String = "application/octet-stream",
     val sizeBytes: Long = 0L, val contentBase64: String = "", val entryCount: Long = 1L,
