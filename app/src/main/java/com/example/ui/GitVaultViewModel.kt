@@ -29,7 +29,6 @@ import com.example.data.repository.CloudVaultRepository
 import com.example.data.repository.GitHubRepository
 import com.example.data.repository.RepoSourceFile
 import com.example.data.repository.ZipFileManager
-import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -135,11 +134,8 @@ class GitVaultViewModel(
         cloudVaultRepository.observeTransfers(currentUserId)
             .map<List<CloudTransfer>, CloudUiState<List<CloudTransfer>>> { CloudUiState.Success(it) }
             .catch { error ->
-                val firestoreError = generateSequence(error) { it.cause }
-                    .filterIsInstance<FirebaseFirestoreException>()
-                    .firstOrNull()
-                if (firestoreError == null && error is CancellationException) throw error
-                val rootError = firestoreError ?: error
+                if (error is CancellationException) throw error
+                val rootError = error
                 Log.w(TAG, "Error observing cloud transfers", rootError)
                 emit(CloudUiState.Error(rootError.localizedMessage ?: "Bulut aktarımları yüklenemedi."))
             }
