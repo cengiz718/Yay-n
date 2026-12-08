@@ -14,21 +14,20 @@ enum class AiProviderOption(
     val badgeTr: String,
     val requiresUserKey: Boolean
 ) {
-    GEMINI_STUDIO("Google AI Studio (Gemini)", "Yerleşik • Ücretsiz", false),
     CHATGPT("OpenAI (ChatGPT)", "Kendi API Anahtarın", true),
     DEEPSEEK("DeepSeek Coder", "Kendi API Anahtarın", true),
     CLAUDE("Anthropic Claude", "Kendi API Anahtarın", true);
 
     companion object {
         fun fromRaw(raw: String?): AiProviderOption =
-            entries.firstOrNull { it.name == raw } ?: GEMINI_STUDIO
+            entries.firstOrNull { it.name == raw } ?: CHATGPT
     }
 }
 
 data class GitHubSettings(
     val username: String = DEFAULT_GITHUB_USERNAME,
     val personalAccessToken: String = "",
-    val preferredAiProvider: AiProviderOption = AiProviderOption.GEMINI_STUDIO,
+    val preferredAiProvider: AiProviderOption = AiProviderOption.CHATGPT,
     val openAiApiKey: String = "",
     val deepSeekApiKey: String = "",
     val claudeApiKey: String = ""
@@ -36,7 +35,6 @@ data class GitHubSettings(
     val hasToken: Boolean get() = personalAccessToken.isNotBlank()
 
     fun keyForProvider(provider: AiProviderOption): String = when (provider) {
-        AiProviderOption.GEMINI_STUDIO -> ""
         AiProviderOption.CHATGPT -> openAiApiKey
         AiProviderOption.DEEPSEEK -> deepSeekApiKey
         AiProviderOption.CLAUDE -> claudeApiKey
