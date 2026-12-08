@@ -1,7 +1,6 @@
 package com.example.ui
 
 import android.net.Uri
-import android.util.Base64
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
