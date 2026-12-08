@@ -4,6 +4,8 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -55,7 +57,10 @@ data class GitHubSettings(
  * generated in Android Keystore. The first settings read migrates legacy
  * plaintext DataStore values in-place, then removes plaintext values atomically.
  */
-class TokenPreferences(private val context: Context) {
+class TokenPreferences(
+    private val context: Context,
+    private val dataStore: DataStore<Preferences> = context.gitVaultDataStore
+) {
     private val keyUsername = stringPreferencesKey("github_username")
     private val keyToken = stringPreferencesKey("github_pat")
     private val keyProvider = stringPreferencesKey("preferred_ai_provider")
@@ -65,7 +70,7 @@ class TokenPreferences(private val context: Context) {
     private val migrationKey = stringPreferencesKey("secrets_encryption_migration_v1")
     private val secretKeys = listOf(keyToken, keyOpenAi, keyDeepSeek, keyClaude)
 
-    val settingsFlow: Flow<GitHubSettings> = context.gitVaultDataStore.data
+    val settingsFlow: Flow<GitHubSettings> = dataStore.data
         .onStart { migrateLegacySecrets() }
         .map { prefs ->
             GitHubSettings(
@@ -86,7 +91,7 @@ class TokenPreferences(private val context: Context) {
         deepSeekApiKey: String? = null,
         claudeApiKey: String? = null
     ) {
-        context.gitVaultDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[keyUsername] = username.trim()
             prefs[keyToken] = encrypt(token.trim())
             if (preferredAiProvider != null) prefs[keyProvider] = preferredAiProvider.name
