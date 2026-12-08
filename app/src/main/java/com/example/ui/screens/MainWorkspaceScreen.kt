@@ -101,8 +101,8 @@ fun MainWorkspaceScreen(
     )
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val localTransfersState by viewModel.cloudTransfersState.collectAsStateWithLifecycle()
-    val localAiHistoryState by viewModel.aiHistoryState.collectAsStateWithLifecycle()
+    val localTransfersState by viewModel.localTransfersState.collectAsStateWithLifecycle()
+    val localAiHistoryState by viewModel.localAiHistoryState.collectAsStateWithLifecycle()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showSettingsDialog by remember { mutableStateOf(false) }
@@ -258,12 +258,12 @@ fun MainWorkspaceScreen(
                         )
                         3 -> AiFixerTab(
                             uiState = uiState,
-                            aiHistoryState = aiHistoryState,
+                            localAiHistoryState = localAiHistoryState,
                             viewModel = viewModel
                         )
                         4 -> LocalVaultTab(
                             uiState = uiState,
-                            transfersState = cloudTransfersState,
+                            transfersState = localTransfersState,
                             viewModel = viewModel,
                             onShowToastMessage = { msg ->
                                 scope.launch { snackbarHostState.showSnackbar(msg) }
