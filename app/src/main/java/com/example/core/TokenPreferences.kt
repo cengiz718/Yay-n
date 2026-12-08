@@ -27,7 +27,8 @@ enum class AiProviderOption(
 ) {
     CHATGPT("OpenAI (ChatGPT)", "Kendi API Anahtarın", true),
     DEEPSEEK("DeepSeek Coder", "Kendi API Anahtarın", true),
-    CLAUDE("Anthropic Claude", "Kendi API Anahtarın", true);
+    CLAUDE("Anthropic Claude", "Kendi API Anahtarın", true),
+    GEMINI("Google Gemini", "Google AI Studio ücretsiz kota", true);
 
     companion object {
         fun fromRaw(raw: String?): AiProviderOption =
@@ -41,7 +42,8 @@ data class GitHubSettings(
     val preferredAiProvider: AiProviderOption = AiProviderOption.CHATGPT,
     val openAiApiKey: String = "",
     val deepSeekApiKey: String = "",
-    val claudeApiKey: String = ""
+    val claudeApiKey: String = "",
+    val geminiApiKey: String = ""
 ) {
     val hasToken: Boolean get() = personalAccessToken.isNotBlank()
 
@@ -49,6 +51,7 @@ data class GitHubSettings(
         AiProviderOption.CHATGPT -> openAiApiKey
         AiProviderOption.DEEPSEEK -> deepSeekApiKey
         AiProviderOption.CLAUDE -> claudeApiKey
+        AiProviderOption.GEMINI -> geminiApiKey
     }
 }
 
@@ -67,8 +70,9 @@ class TokenPreferences(
     private val keyOpenAi = stringPreferencesKey("openai_api_key")
     private val keyDeepSeek = stringPreferencesKey("deepseek_api_key")
     private val keyClaude = stringPreferencesKey("claude_api_key")
+    private val keyGemini = stringPreferencesKey("gemini_api_key")
     private val migrationKey = stringPreferencesKey("secrets_encryption_migration_v1")
-    private val secretKeys = listOf(keyToken, keyOpenAi, keyDeepSeek, keyClaude)
+    private val secretKeys = listOf(keyToken, keyOpenAi, keyDeepSeek, keyClaude, keyGemini)
 
     val settingsFlow: Flow<GitHubSettings> = dataStore.data
         .onStart { migrateLegacySecrets() }
@@ -79,7 +83,8 @@ class TokenPreferences(
                 preferredAiProvider = AiProviderOption.fromRaw(prefs[keyProvider]),
                 openAiApiKey = decryptIfNeeded(prefs[keyOpenAi]),
                 deepSeekApiKey = decryptIfNeeded(prefs[keyDeepSeek]),
-                claudeApiKey = decryptIfNeeded(prefs[keyClaude])
+                claudeApiKey = decryptIfNeeded(prefs[keyClaude]),
+                geminiApiKey = decryptIfNeeded(prefs[keyGemini])
             )
         }
 
@@ -89,7 +94,8 @@ class TokenPreferences(
         preferredAiProvider: AiProviderOption? = null,
         openAiApiKey: String? = null,
         deepSeekApiKey: String? = null,
-        claudeApiKey: String? = null
+        claudeApiKey: String? = null,
+        geminiApiKey: String? = null
     ) {
         dataStore.edit { prefs ->
             prefs[keyUsername] = username.trim()
@@ -98,6 +104,7 @@ class TokenPreferences(
             if (openAiApiKey != null) prefs[keyOpenAi] = encrypt(openAiApiKey.trim())
             if (deepSeekApiKey != null) prefs[keyDeepSeek] = encrypt(deepSeekApiKey.trim())
             if (claudeApiKey != null) prefs[keyClaude] = encrypt(claudeApiKey.trim())
+            if (geminiApiKey != null) prefs[keyGemini] = encrypt(geminiApiKey.trim())
             prefs[migrationKey] = MIGRATION_VERSION
         }
     }
