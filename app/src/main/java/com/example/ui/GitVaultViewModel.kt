@@ -185,7 +185,8 @@ class GitVaultViewModel(
         preferredProvider: AiProviderOption,
         openAiKey: String,
         deepSeekKey: String,
-        claudeKey: String
+        claudeKey: String,
+        geminiKey: String
     ) {
         viewModelScope.launch {
             tokenPreferences.saveSettings(
@@ -194,7 +195,8 @@ class GitVaultViewModel(
                 preferredAiProvider = preferredProvider,
                 openAiApiKey = openAiKey,
                 deepSeekApiKey = deepSeekKey,
-                claudeApiKey = claudeKey
+                claudeApiKey = claudeKey,
+                geminiApiKey = geminiKey
             )
             emitMessage("GitHub ve YZ Stüdyo ayarları kaydedildi.")
         }
@@ -1041,7 +1043,8 @@ class GitVaultViewModel(
                 targetName = "${target.fullName} ($branch)",
                 files = files,
                 userGoalTr = _uiState.value.aiGoalHint,
-                apiKey = _uiState.value.settings.openAiApiKey
+                apiKey = _uiState.value.settings.keyForProvider(_uiState.value.settings.preferredAiProvider),
+                provider = _uiState.value.settings.preferredAiProvider
             )
             scanRes.onSuccess { result ->
                 _uiState.update {
