@@ -1090,7 +1090,8 @@ class GitVaultViewModel(
                 targetName = _uiState.value.workspaceName,
                 files = sourceFiles,
                 userGoalTr = _uiState.value.aiGoalHint,
-                apiKey = _uiState.value.settings.openAiApiKey
+                apiKey = _uiState.value.settings.keyForProvider(_uiState.value.settings.preferredAiProvider),
+                provider = _uiState.value.settings.preferredAiProvider
             )
             scanRes.onSuccess { result ->
                 _uiState.update {
