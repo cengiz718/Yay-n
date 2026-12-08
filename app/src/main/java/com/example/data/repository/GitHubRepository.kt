@@ -1,7 +1,7 @@
 package com.example.data.repository
 
 import android.util.Base64
-import com.example.BuildConfig
+import com.aistudio.gitvault.BuildConfig
 import com.example.data.model.CreatePullRequestBody
 import com.example.data.model.CreateRefRequest
 import com.example.data.model.CreateRepoRequest
