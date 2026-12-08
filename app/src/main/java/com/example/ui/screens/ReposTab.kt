@@ -1017,7 +1017,7 @@ private fun RepoDetailWorkspace(
                             showZipDownloadMenu = false
                             viewModel.downloadRepoAsZip(
                                 openInWorkspace = true,
-                                saveToCloud = false,
+                                saveToLocal = false,
                                 saveToDevice = false
                             )
                         },
@@ -1032,7 +1032,7 @@ private fun RepoDetailWorkspace(
                             showZipDownloadMenu = false
                             viewModel.downloadRepoAsZip(
                                 openInWorkspace = false,
-                                saveToCloud = true,
+                                saveToLocal = true,
                                 saveToDevice = false
                             )
                         },
@@ -1047,7 +1047,7 @@ private fun RepoDetailWorkspace(
                             showZipDownloadMenu = false
                             viewModel.downloadRepoAsZip(
                                 openInWorkspace = false,
-                                saveToCloud = false,
+                                saveToLocal = false,
                                 saveToDevice = true
                             )
                         },
