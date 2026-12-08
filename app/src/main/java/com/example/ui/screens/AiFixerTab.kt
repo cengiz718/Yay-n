@@ -64,7 +64,7 @@ import com.example.ui.theme.MonoFontFamily
 @Composable
 fun AiFixerTab(
     uiState: GitVaultUiState,
-    aiHistoryState: CloudUiState<List<AiFixRecord>>,
+    aiHistoryState: LocalVaultUiState<List<AiFixRecord>>,
     viewModel: GitVaultViewModel
 ) {
     var showRepoChooseDialog by remember { mutableStateOf(false) }
@@ -298,7 +298,7 @@ fun AiFixerTab(
         }
 
         when (aiHistoryState) {
-            is CloudUiState.Loading -> {
+            is LocalVaultUiState.Loading -> {
                 item {
                     Box(
                         modifier = Modifier
@@ -310,7 +310,7 @@ fun AiFixerTab(
                     }
                 }
             }
-            is CloudUiState.Error -> {
+            is LocalVaultUiState.Error -> {
                 item {
                     Text(
                         text = aiHistoryState.message,
@@ -319,7 +319,7 @@ fun AiFixerTab(
                     )
                 }
             }
-            is CloudUiState.Success -> {
+            is LocalVaultUiState.Success -> {
                 if (aiHistoryState.data.isEmpty()) {
                     item {
                         Text(
