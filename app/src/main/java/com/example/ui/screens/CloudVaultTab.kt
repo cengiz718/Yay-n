@@ -21,7 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.LocalDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -56,8 +56,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.data.model.CloudTransfer
-import com.example.ui.CloudUiState
+import com.example.data.model.LocalTransfer
+import com.example.ui.LocalVaultUiState
 import com.example.ui.GitVaultUiState
 import com.example.ui.GitVaultViewModel
 import com.example.ui.components.SelectTargetRepoDialog
@@ -66,21 +66,21 @@ import com.example.ui.components.formatBytesTr
 import com.example.ui.theme.MonoFontFamily
 
 @Composable
-fun CloudVaultTab(
+fun LocalVaultTab(
     uiState: GitVaultUiState,
-    transfersState: CloudUiState<List<CloudTransfer>>,
+    transfersState: LocalVaultUiState<List<LocalTransfer>>,
     viewModel: GitVaultViewModel,
     onShowToastMessage: (String) -> Unit
 ) {
     var showSnippetDialog by remember { mutableStateOf(false) }
-    var pushTargetTransfer by remember { mutableStateOf<CloudTransfer?>(null) }
+    var pushTargetTransfer by remember { mutableStateOf<LocalTransfer?>(null) }
     val clipboard = LocalClipboardManager.current
 
     val pickCloudFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            viewModel.uploadDeviceFileToCloudVault(uri, "Hızlı yerel aktarım")
+            viewModel.uploadDeviceFileToLocalVault(uri, "Hızlı yerel aktarım")
         }
     }
 
@@ -118,7 +118,7 @@ fun CloudVaultTab(
                                 style = MaterialTheme.typography.titleLarge
                             )
                             Text(
-                                text = "Dosyaları bu cihazda geçici olarak saklayın (Maks. 650 KB/paket)",
+                                text = "Dosyaları bu cihazda kalıcı olarak saklayın (Maks. 650 KB/paket)",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -134,7 +134,7 @@ fun CloudVaultTab(
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .testTag("upload_file_to_cloud_button")
+                                .testTag("upload_file_to_local_button")
                         ) {
                             Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
@@ -161,7 +161,7 @@ fun CloudVaultTab(
         }
 
         when (transfersState) {
-            is CloudUiState.Loading -> {
+            is LocalVaultUiState.Loading -> {
                 item {
                     Box(
                         modifier = Modifier
@@ -174,7 +174,7 @@ fun CloudVaultTab(
                 }
             }
 
-            is CloudUiState.Error -> {
+            is LocalVaultUiState.Error -> {
                 item {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
@@ -190,7 +190,7 @@ fun CloudVaultTab(
                 }
             }
 
-            is CloudUiState.Success -> {
+            is LocalVaultUiState.Success -> {
                 val transfers = transfersState.data
                 if (transfers.isEmpty()) {
                     item {
@@ -217,7 +217,7 @@ fun CloudVaultTab(
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    text = "ZIP arşivlerini ve kod paketlerini bu cihazda tutun veya GitHub'a pushlayın. Uygulama kapatıldığında yerel kasa içeriği silinebilir.",
+                                    text = "ZIP arşivlerini ve kod paketlerini bu cihazda tutun veya GitHub'a pushlayın. Kayıtlar uygulama kapatıldığında da bu cihazda saklanır; sunucu senkronizasyonu yoktur.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -226,16 +226,16 @@ fun CloudVaultTab(
                     }
                 } else {
                     items(transfers, key = { it.id }) { item ->
-                        CloudTransferCard(
+                        LocalTransferCard(
                             transfer = item,
                             onCopyCode = {
                                 clipboard.setText(AnnotatedString(item.shareCode))
                                 onShowToastMessage("Aktarım kodu kopyalandı: ${item.shareCode}")
                             },
-                            onDownload = { viewModel.downloadCloudTransferToDevice(item) },
-                            onOpenInWorkspace = { viewModel.openCloudTransferInWorkspace(item) },
+                            onDownload = { viewModel.downloadLocalTransferToDevice(item) },
+                            onOpenInWorkspace = { viewModel.openLocalTransferInWorkspace(item) },
                             onPushToGitHub = { pushTargetTransfer = item },
-                            onDelete = { viewModel.deleteCloudTransfer(item.id) }
+                            onDelete = { viewModel.deleteLocalTransfer(item.id) }
                         )
                     }
                 }
@@ -281,7 +281,7 @@ fun CloudVaultTab(
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.uploadQuickSnippetToCloud(title, fileName, body)
+                        viewModel.uploadQuickSnippetToLocal(title, fileName, body)
                         showSnippetDialog = false
                     },
                     enabled = body.isNotBlank()
@@ -300,15 +300,15 @@ fun CloudVaultTab(
             repos = uiState.repos,
             onDismiss = { pushTargetTransfer = null },
             onSelect = { repo, branch ->
-                viewModel.pushCloudTransferToGitHub(targetTransfer, repo, branch)
+                viewModel.pushLocalTransferToGitHub(targetTransfer, repo, branch)
             }
         )
     }
 }
 
 @Composable
-private fun CloudTransferCard(
-    transfer: CloudTransfer,
+private fun LocalTransferCard(
+    transfer: LocalTransfer,
     onCopyCode: () -> Unit,
     onDownload: () -> Unit,
     onOpenInWorkspace: () -> Unit,
