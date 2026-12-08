@@ -1,4 +1,4 @@
-name: Android APK Build
+name: Android APK Build and Release
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build, test and publish APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -30,10 +30,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
+      # Keep the same debug signing key between builds so Android can update
+      # an already-installed GitVault APK instead of rejecting the signature.
+      - name: Restore persistent debug signing key
+        uses: actions/cache@v4
+        with:
+          path: debug.keystore
+          key: gitvault-debug-signing-key-v1
 
-      - name: Create debug signing keystore
+      - name: Create debug signing key on first build
         run: |
           if [ ! -f debug.keystore ]; then
             keytool -genkeypair -v \
@@ -44,26 +49,37 @@ jobs:
               -keyalg RSA \
               -keysize 2048 \
               -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
+              -dname "CN=GitVault Debug,O=GitVault,C=TR"
           fi
 
-      - name: Build APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
 
-      - name: Upload APK
-        if: success()
+      - name: Build and run unit tests
+        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Yay-n-debug-apk
+          name: GitVault-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
 
-      - name: Upload build reports
+      - name: Publish latest GitHub release for in-app updates
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          name: GitVault v${{ github.run_number }}
+          make_latest: true
+          generate_release_notes: true
+          files: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload build reports on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: Yay-n-build-reports
+          name: GitVault-build-reports
           path: |
             **/build/reports/
             **/build/outputs/logs/
