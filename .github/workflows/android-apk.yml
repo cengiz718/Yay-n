@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: android-apk-${{ github.ref }}
@@ -14,9 +14,9 @@ concurrency:
 
 jobs:
   build:
-    name: Build, test and publish APK
+    name: Build, test, lint and package APK
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -31,7 +31,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       # Keep the same debug signing key between builds so Android can update
-      # an already-installed GitVault APK instead of rejecting the signature.
+      # an already-installed GitVault APK instead of rejecting its signature.
       - name: Restore persistent debug signing key
         uses: actions/cache@v4
         with:
@@ -55,8 +55,14 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Build and run unit tests
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Run Android lint
+        run: ./gradlew :app:lintDebug --no-daemon
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -66,14 +72,17 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish latest GitHub release for in-app updates
-        uses: softprops/action-gh-release@v2
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: v${{ github.run_number }}
-          name: GitVault v${{ github.run_number }}
-          make_latest: true
-          generate_release_notes: true
-          files: app/build/outputs/apk/debug/*.apk
+          name: GitVault-test-lint-reports
+          path: |
+            app/build/reports/tests/testDebugUnitTest/**
+            app/build/test-results/testDebugUnitTest/**
+            app/build/reports/lint-results-debug.html
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload build reports on failure
         if: failure()
