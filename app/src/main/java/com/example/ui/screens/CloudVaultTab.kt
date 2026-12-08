@@ -80,7 +80,7 @@ fun CloudVaultTab(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri != null) {
-            viewModel.uploadDeviceFileToCloudVault(uri, "Hızlı bulut aktarımı")
+            viewModel.uploadDeviceFileToCloudVault(uri, "Hızlı yerel aktarım")
         }
     }
 
@@ -114,11 +114,11 @@ fun CloudVaultTab(
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Bulut Veri Aktarım Kasası",
+                                text = "Cihaz İçi Dosya Kasası",
                                 style = MaterialTheme.typography.titleLarge
                             )
                             Text(
-                                text = "Cihazlar arası hızlı ZIP/dosya senkronizasyonu (Maks. 650 KB/paket)",
+                                text = "Dosyaları bu cihazda geçici olarak saklayın (Maks. 650 KB/paket)",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -213,11 +213,11 @@ fun CloudVaultTab(
                                     modifier = Modifier.size(44.dp)
                                 )
                                 Text(
-                                    text = "Bulut Kasası Boş",
+                                    text = "Yerel Kasa Boş",
                                     style = MaterialTheme.typography.titleMedium
                                 )
                                 Text(
-                                    text = "ZIP arşivlerini, kaynak dosyalarını veya kod paketlerini buluta yükleyerek diğer cihazlarınızdan anında indirin ya da GitHub'a pushlayın.",
+                                    text = "ZIP arşivlerini ve kod paketlerini bu cihazda tutun veya GitHub'a pushlayın. Uygulama kapatıldığında yerel kasa içeriği silinebilir.",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -250,7 +250,7 @@ fun CloudVaultTab(
 
         AlertDialog(
             onDismissRequest = { showSnippetDialog = false },
-            title = { Text("Hızlı Bulut Kod / Veri Aktarımı") },
+            title = { Text("Hızlı Yerel Kod / Veri Kaydı") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     OutlinedTextField(
@@ -285,7 +285,7 @@ fun CloudVaultTab(
                         showSnippetDialog = false
                     },
                     enabled = body.isNotBlank()
-                ) { Text("Buluta Gönder") }
+                ) { Text("Yerel Kasaya Kaydet") }
             },
             dismissButton = {
                 TextButton(onClick = { showSnippetDialog = false }) { Text("İptal") }
@@ -296,7 +296,7 @@ fun CloudVaultTab(
     val targetTransfer = pushTargetTransfer
     if (targetTransfer != null) {
         SelectTargetRepoDialog(
-            title = "Bulut Paketini GitHub'a Pushla",
+            title = "Yerel Paketi GitHub'a Pushla",
             repos = uiState.repos,
             onDismiss = { pushTargetTransfer = null },
             onSelect = { repo, branch ->
@@ -411,7 +411,7 @@ private fun CloudTransferCard(
                 IconButton(onClick = onDelete) {
                     Icon(
                         Icons.Default.DeleteOutline,
-                        contentDescription = "Bulut aktarımını sil",
+                        contentDescription = "Yerel aktarımı sil",
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
