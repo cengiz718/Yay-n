@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -61,6 +62,7 @@ import com.example.data.repository.ZipFileManager
 import com.example.ui.AppEvent
 import com.example.ui.GitVaultViewModel
 import com.example.ui.components.GitHubSettingsDialog
+import com.example.update.GitVaultUpdater
 import kotlinx.coroutines.launch
 
 private data class NavTabItem(
@@ -105,6 +107,20 @@ fun MainWorkspaceScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     var showSettingsDialog by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Check GitHub Releases at startup. Installation is always confirmed by Android.
+    LaunchedEffect(context) {
+        val activity = context as? Activity ?: return@LaunchedEffect
+        runCatching { GitVaultUpdater(activity).checkAndInstallIfAvailable() }
+            .onSuccess { message ->
+                if (!message.isNullOrBlank()) snackbarHostState.showSnackbar(message)
+            }
+            .onFailure { error ->
+                snackbarHostState.showSnackbar(
+                    "Güncelleme kontrolü yapılamadı: ${error.localizedMessage ?: "Bağlantı hatası"}"
+                )
+            }
+    }
 
     val createDocumentLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("*/*")
