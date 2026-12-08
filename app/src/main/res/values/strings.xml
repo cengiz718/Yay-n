@@ -1,8 +1,8 @@
 <resources>
     <string name="app_name">GitVault</string>
-    <string name="app_tagline">GitHub Yönetimi, ZIP İşlemleri, Yerel Dosya Kasası ve YZ Otomatik Onarım</string>
+    <string name="app_tagline">GitHub Yönetimi, ZIP İşlemleri, Cihaz İçi Kalıcı Yerel Kasa ve YZ Otomatik Onarım</string>
     <string name="tab_repos">Depolar</string>
     <string name="tab_zip">ZIP &amp; Dosya</string>
     <string name="tab_ai">YZ Onarım</string>
-    <string name="tab_cloud">Yerel Kasa</string>
+    <string name="tab_local_vault">Yerel Kasa</string>
 </resources>
