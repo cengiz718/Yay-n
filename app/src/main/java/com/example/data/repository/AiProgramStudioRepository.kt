@@ -72,7 +72,6 @@ class AiProgramStudioRepository {
 
         return try {
             val rawJson = when (provider) {
-                AiProviderOption.GEMINI_STUDIO -> throw IllegalStateException("Firebase bağlantısı kaldırıldı. Gemini yerine ChatGPT, DeepSeek veya Claude API anahtarı seçin.")
                 AiProviderOption.CHATGPT -> callOpenAiCompatible(
                     url = "https://api.openai.com/v1/chat/completions",
                     model = "gpt-4o-mini",
