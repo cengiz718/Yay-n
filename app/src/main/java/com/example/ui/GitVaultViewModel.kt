@@ -880,7 +880,7 @@ class GitVaultViewModel(
                 res.onSuccess { code ->
                     emitMessage("'${picked.fileName}' yerel kasaya yüklendi (Kod: $code).")
                 }.onFailure { err ->
-                    emitMessage(err.localizedMessage ?: "Buluta yüklenemedi.", true)
+                    emitMessage(err.localizedMessage ?: "Yerel kasaya kaydedilemedi.", true)
                 }
             }.onFailure {
                 emitMessage(it.localizedMessage ?: "Dosya okunamadı.", true)
@@ -906,9 +906,9 @@ class GitVaultViewModel(
                 notes = "Hızlı yerel kasa kaydı"
             )
             res.onSuccess { code ->
-                emitMessage("Bulut Kasasına eklendi (Kod: $code).")
+                emitMessage("Yerel Kasaya eklendi (Kod: $code).")
             }.onFailure { err ->
-                emitMessage(err.localizedMessage ?: "Buluta kaydedilemedi.", true)
+                emitMessage(err.localizedMessage ?: "Yerel kasaya kaydedilemedi.", true)
             }
             _uiState.update { it.copy(isActionBusy = false) }
         }
@@ -957,7 +957,7 @@ class GitVaultViewModel(
                 repo = targetRepo.name,
                 branch = branch.ifBlank { targetRepo.defaultBranch },
                 files = filesToUpload,
-                commitMessagePrefix = "GitVault Bulut Aktarımı (${transfer.shareCode})",
+                commitMessagePrefix = "GitVault Yerel Kasa Aktarımı (${transfer.shareCode})",
                 token = token,
                 onProgress = { _, _, _ -> }
             )
@@ -973,7 +973,7 @@ class GitVaultViewModel(
     fun deleteLocalTransfer(transferId: String) {
         viewModelScope.launch {
             val res = localVaultRepository.deleteTransfer(transferId)
-            res.onSuccess { emitMessage("Bulut öğesi silindi.") }
+            res.onSuccess { emitMessage("Yerel kasa öğesi silindi.") }
                 .onFailure { emitMessage(it.localizedMessage ?: "Silinemedi.", true) }
         }
     }
