@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.AiDetectedFix
 import com.example.data.model.AiFixRecord
 import com.example.data.model.FixSeverity
-import com.example.ui.CloudUiState
+import com.example.ui.LocalVaultUiState
 import com.example.ui.GitVaultUiState
 import com.example.ui.GitVaultViewModel
 import com.example.ui.components.SelectTargetRepoDialog
