@@ -279,14 +279,15 @@ fun MainWorkspaceScreen(
         GitHubSettingsDialog(
             currentSettings = uiState.settings,
             onDismiss = { showSettingsDialog = false },
-            onSave = { username, token, preferredProvider, openAiKey, deepSeekKey, claudeKey ->
+            onSave = { username, token, preferredProvider, openAiKey, deepSeekKey, claudeKey, geminiKey ->
                 viewModel.saveGitHubSettings(
                     username = username,
                     token = token,
                     preferredProvider = preferredProvider,
                     openAiKey = openAiKey,
                     deepSeekKey = deepSeekKey,
-                    claudeKey = claudeKey
+                    claudeKey = claudeKey,
+                    geminiKey = geminiKey
                 )
             }
         )
