@@ -108,7 +108,7 @@ data class GitVaultUiState(
     val aiFixes: List<AiDetectedFix> = emptyList(),
     val aiError: String? = null,
 
-    // Busy indicator for cloud/git mutations
+    // Busy indicator for local/git mutations
     val isActionBusy: Boolean = false
 )
 
@@ -136,7 +136,7 @@ class GitVaultViewModel(
             .catch { error ->
                 if (error is CancellationException) throw error
                 val rootError = error
-                Log.w(TAG, "Error observing cloud transfers", rootError)
+                Log.w(TAG, "Error observing local transfers", rootError)
                 emit(LocalVaultUiState.Error(rootError.localizedMessage ?: "Yerel Kasa aktarımları yüklenemedi."))
             }
             .stateIn(
@@ -613,7 +613,7 @@ class GitVaultViewModel(
         }
     }
 
-    fun downloadRepoAsZip(openInWorkspace: Boolean, saveToCloud: Boolean, saveToDevice: Boolean) {
+    fun downloadRepoAsZip(openInWorkspace: Boolean, saveToLocal: Boolean, saveToDevice: Boolean) {
         val repo = _uiState.value.selectedRepo ?: return
         val owner = repo.fullName.substringBefore('/')
         val branch = _uiState.value.currentBranch
@@ -636,7 +636,7 @@ class GitVaultViewModel(
                     emitMessage("'$fileName' ZIP çalışma alanına açıldı (${entries.size} dosya).")
                     _events.emit(AppEvent.SwitchTab(2))
                 }
-                if (saveToCloud) {
+                if (saveToLocal) {
                     val entriesCount = zipFileManager.parseZipBytes(zipBytes).size.coerceAtLeast(1)
                     val localVaultRes = localVaultRepository.uploadToLocalVault(
                         userId = currentUserId,
@@ -856,7 +856,7 @@ class GitVaultViewModel(
         }
     }
 
-    // --- Cloud Vault Operations ---
+    // --- Local Vault Operations ---
 
     fun uploadDeviceFileToLocalVault(uri: Uri, notes: String?) {
         viewModelScope.launch {
