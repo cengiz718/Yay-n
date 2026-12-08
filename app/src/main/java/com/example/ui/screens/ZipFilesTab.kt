@@ -199,7 +199,7 @@ fun ZipFilesTab(
                             Text("GitHub'a Pushla")
                         }
                         FilledTonalButton(
-                            onClick = { viewModel.saveWorkspaceToCloudVault("ZIP Çalışma Alanından Aktarıldı") },
+                            onClick = { viewModel.saveWorkspaceToLocalVault("ZIP Çalışma Alanından Aktarıldı") },
                             enabled = uiState.zipEntries.isNotEmpty(),
                             modifier = Modifier.testTag("save_zip_to_local_button")
                         ) {
