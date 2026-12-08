@@ -90,6 +90,10 @@ class AiProgramStudioRepository {
                     apiKey = externalApiKey,
                     userPrompt = fullPrompt
                 )
+                AiProviderOption.GEMINI -> callGemini(
+                    apiKey = externalApiKey,
+                    userPrompt = fullPrompt
+                )
             }
 
             val parsed = parseProjectJson(rawJson, template)
@@ -143,6 +147,23 @@ class AiProgramStudioRepository {
                 .getJSONObject(0)
                 .getJSONObject("message")
                 .getString("content")
+        }
+    }
+
+    private suspend fun callGemini(apiKey: String, userPrompt: String): String = withContext(Dispatchers.IO) {
+        if (apiKey.isBlank()) throw IllegalStateException("Google Gemini için Ayarlar bölümünden Google AI Studio API anahtarı girin.")
+        val payload = JSONObject().put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", studioSystemPromptText))))
+            .put("contents", JSONArray().put(JSONObject().put("role", "user").put("parts", JSONArray().put(JSONObject().put("text", userPrompt)))))
+            .put("generationConfig", JSONObject().put("responseMimeType", "application/json").put("temperature", 0.2))
+        val req = Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent")
+            .header("x-goog-api-key", apiKey.trim()).header("Content-Type", "application/json")
+            .post(payload.toString().toRequestBody("application/json".toMediaType())).build()
+        httpClient.newCall(req).execute().use { resp ->
+            val bodyStr = resp.body?.string().orEmpty()
+            if (!resp.isSuccessful) throw IllegalStateException("Gemini API hatası (${resp.code}): ${bodyStr.take(200)}")
+            JSONObject(bodyStr).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")
+                ?.optJSONArray("parts")?.optJSONObject(0)?.optString("text")
+                ?.takeIf { it.isNotBlank() } ?: throw IllegalStateException("Gemini geçerli metin yanıtı döndürmedi.")
         }
     }
 
