@@ -56,7 +56,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.core.TokenPreferences
 import com.example.data.repository.AiProgramStudioRepository
 import com.example.data.repository.AiRepoFixerRepository
-import com.example.data.repository.CloudVaultRepository
+import com.example.data.repository.LocalVaultRepository
 import com.example.data.repository.GitHubRepository
 import com.example.data.repository.ZipFileManager
 import com.example.ui.AppEvent
@@ -92,7 +92,7 @@ fun MainWorkspaceScreen(
                     tokenPreferences = TokenPreferences(app),
                     gitHubRepository = GitHubRepository(),
                     zipFileManager = ZipFileManager(app),
-                    cloudVaultRepository = CloudVaultRepository(),
+                    localVaultRepository = LocalVaultRepository(app),
                     aiRepoFixerRepository = AiRepoFixerRepository(),
                     aiProgramStudioRepository = AiProgramStudioRepository()
                 )
@@ -101,8 +101,8 @@ fun MainWorkspaceScreen(
     )
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val cloudTransfersState by viewModel.cloudTransfersState.collectAsStateWithLifecycle()
-    val aiHistoryState by viewModel.aiHistoryState.collectAsStateWithLifecycle()
+    val localTransfersState by viewModel.cloudTransfersState.collectAsStateWithLifecycle()
+    val localAiHistoryState by viewModel.aiHistoryState.collectAsStateWithLifecycle()
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showSettingsDialog by remember { mutableStateOf(false) }
@@ -176,7 +176,7 @@ fun MainWorkspaceScreen(
                         Column {
                             Text("GitVault", style = MaterialTheme.typography.titleLarge)
                             Text(
-                                text = "github.com/${uiState.settings.username}",
+                                text = if (uiState.settings.username.isBlank()) "GitHub kullanıcı adı ayarlanmadı" else "github.com/${uiState.settings.username}",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary
                             )
@@ -261,7 +261,7 @@ fun MainWorkspaceScreen(
                             aiHistoryState = aiHistoryState,
                             viewModel = viewModel
                         )
-                        4 -> CloudVaultTab(
+                        4 -> LocalVaultTab(
                             uiState = uiState,
                             transfersState = cloudTransfersState,
                             viewModel = viewModel,
